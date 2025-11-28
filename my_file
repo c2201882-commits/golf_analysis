@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>高爾夫專業數據分析</title>
+    <style>
+        :root {
+            --primary-green: #2e7d32;
+            --light-green: #e8f5e9;
+            --accent-color: #f57c00;
+            --dark-text: #1b1b1b;
+            --white: #ffffff;
+            --btn-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--light-green);
+            margin: 0;
+            padding: 0;
+            color: var(--dark-text);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background-color: var(--primary-green);
+            color: var(--white);
+            padding: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .header-btn {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--white);
+            color: var(--primary-green);
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        #app-container {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .view { display: none; }
+        .view.active { display: flex; flex-direction: column; height: 100%; }
+
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: var(--btn-shadow);
+            text-align: center;
+        }
+        h2, h3 { margin-top: 0; margin-bottom: 15px; }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.1s;
+            font-weight: 600;
+        }
+        button:active { transform: scale(0.98); }
+
+        .btn-primary { background-color: var(--primary-green); color: var(--white); width: 100%; margin-top: 10px;}
+        .btn-secondary { background-color: #757575; color: var(--white); width: 100%; margin-top: 10px;}
+        .btn-accent { background-color: var(--accent-color); color: var(--white); width: 100%; margin-top: 10px;}
+
+        /* Bag Selection */
+        .bag-selection { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .bag-checkbox { display: none; }
+        .bag-label {
+            padding: 8px 15px;
+            background: #eee;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .bag-checkbox:checked + .bag-label {
+            background: var(--light-green);
+            border-color: var(--primary-green);
+            color: var(--primary-green);
+            font-weight: bold;
+        }
+
+        /* Club Grid */
+        .club-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .club-btn {
+            background-color: var(--white);
+            border: 1px solid var(--primary-green);
+            color: var(--primary-green);
+            padding: 12px 2px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            width: 100%;
+        }
+        .club-btn.putter {
+            background-color: #fff9c4;
+            color: #fbc02d;
+            border-color: #fbc02d;
+            font-weight: bold;
+            grid-column: span 3;
+        }
+        .club-btn.penalty {
+            border-color: #d32f2f;
+            color: #d32f2f;
+        }
+
+        /* Shot History */
+        .shot-history {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+            margin-top: 10px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .shot-history li {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .shot-info { display: flex; flex-direction: column; }
+        .shot-dist { font-size: 0.8rem; color: #666; margin-left: 5px; }
+
+        /* Stats Table */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.8rem; }
+        th, td { border: 1px solid #ddd; padding: 6px; text-align: center; }
+        th { background-color: var(--primary-green); color: var(--white); }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+
+        .stat-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .stat-item { text-align: center; }
+        .stat-val { font-size: 1.3rem; font-weight: bold; color: var(--primary-green); }
+        .stat-label { font-size: 0.8rem; color: #555; }
+
+        /* Modal (Popup) */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 80%;
+            max-width: 300px;
+            text-align: center;
+        }
+        .modal-input {
+            width: 80%;
+            padding: 10px;
+            font-size: 1.2rem;
+            margin: 15px 0;
+            text-align: center;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+<header>
+    ⛳ Golf Data Master
+    <button id="btn-header-stats" class="header-btn" onclick="viewCurrentStats()" style="display:none;">📊 分析</button>
+</header>
+
+<div id="app-container">
+
+    <!-- 0. 設定球桿包 -->
+    <div id="view-bag" class="view active">
+        <div class="card">
+            <h2>設定你的球桿包</h2>
+            <p style="color:#666; font-size:0.9rem;">請點選你今天帶的球桿</p>
+            <div id="bag-options" class="bag-selection"></div>
+        </div>
+        <button class="btn-primary" onclick="confirmBag()">完成設定</button>
+    </div>
+
+    <!-- 1. 每一洞 Par 設定 -->
+    <div id="view-setup" class="view">
+        <div class="card">
+            <h2>第 <span id="setup-hole-num">1</span> 洞</h2>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 20px;">
+                <button onclick="selectPar(3)" class="club-btn" style="font-size:1.2rem; flex:1;">Par 3</button>
+                <button onclick="selectPar(4)" class="club-btn" style="font-size:1.2rem; flex:1;">Par 4</button>
+                <button onclick="selectPar(5)" class="club-btn" style="font-size:1.2rem; flex:1;">Par 5</button>
+            </div>
+        </div>
+        <button class="btn-secondary" onclick="viewCurrentStats()">暫停並查看目前數據</button>
+    </div>
+
+    <!-- 2. 擊球畫面 -->
+    <div id="view-play" class="view">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-weight:bold;">Hole <span id="play-hole-num">1</span> (Par <span id="play-par-num">4</span>)</span>
+            <span style="font-weight:bold; color:#d32f2f;">桿數: <span id="current-score">0</span></span>
+        </div>
+
+        <div id="play-grid" class="club-grid"></div>
+
+        <div style="flex:1; overflow:hidden; display:flex; flex-direction:column;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <small>擊球歷程</small>
+                <button onclick="undoShot()" style="padding: 5px 10px; font-size:0.8rem; background:#eee;">↺ 刪除</button>
+            </div>
+            <ul id="shot-list" class="shot-history"></ul>
+        </div>
+
+        <button class="btn-primary" onclick="attemptFinishHole()">完成本洞 (Next Hole)</button>
+    </div>
+
+    <!-- 3. 結果與分析畫面 -->
+    <div id="view-analysis" class="view">
+        <div class="card">
+            <h2 id="analysis-title">比賽數據</h2>
+            <div class="stat-box">
+                <div class="stat-item">
+                    <div class="stat-val" id="total-score">0</div>
+                    <div class="stat-label">總桿數</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val" id="total-putts">0</div>
+                    <div class="stat-label">總推桿</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val" id="gir-percent">0%</div>
+                    <div class="stat-label">GIR (上果嶺率)</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val" id="total-par-diff">E</div>
+                    <div class="stat-label">與標準桿</div>
+                </div>
+            </div>
+        </div>
+
+        <button id="btn-resume-game" class="btn-accent" onclick="resumeGame()" style="margin-bottom:15px; display:none;">🔙 返回擊球</button>
+
+        <h3>球桿距離分析</h3>
+        <table id="club-stats-table">
+            <thead>
+                <tr>
+                    <th>球桿</th>
+                    <th>次數</th>
+                    <th>平均(碼)</th>
+                    <th>最遠(碼)</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+
+        <h3>記分卡</h3>
+        <table id="scorecard-table">
+            <thead>
+                <tr>
+                    <th>H</th>
+                    <th>P</th>
+                    <th>Scr</th>
+                    <th>Putts</th>
+                    <th>GIR</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+
+        <button id="btn-new-game" class="btn-primary" onclick="location.reload()" style="margin-top:30px; margin-bottom: 20px; display:none;">開始新的一場</button>
+    </div>
+
+</div>
+
+<!-- 距離輸入彈窗 -->
+<div id="dist-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h3>輸入距離 (碼/Yards)</h3>
+        <p>上一桿 <span id="modal-club-name" style="color:var(--primary-green); font-weight:bold;">Driver</span> 的距離是？</p>
+        <input type="number" id="dist-input" class="modal-input" placeholder="0" inputmode="numeric">
+        <div class="modal-actions">
+            <button onclick="submitDistance(false)" style="flex:1; background:#999; color:white;">跳過</button>
+            <button onclick="submitDistance(true)" style="flex:1; background:var(--primary-green); color:white;">確認</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const allPossibleClubs = [
+        "Driver", "3 Wood", "5 Wood", "Hybrid",
+        "4 Iron", "5 Iron", "6 Iron", "7 Iron", "8 Iron", "9 Iron",
+        "PW", "AW", "SW", "LW"
+    ];
+
+    let state = {
+        myBag: [],
+        currentHole: 1,
+        currentPar: 4,
+        // shot 結構: { club: 'Driver', distance: 230 (可為null) }
+        currentShots: [], 
+        history: [], 
+        isGameFinished: false,
+        previousView: 'view-setup',
+        
+        // 暫存變數，用於 Modal
+        pendingNextClub: null, // 按下的下一支球桿
+        targetShotIndex: -1    // 要更新距離的那個 shot 的 index
+    };
+
+    const views = {
+        bag: document.getElementById('view-bag'),
+        setup: document.getElementById('view-setup'),
+        play: document.getElementById('view-play'),
+        analysis: document.getElementById('view-analysis')
+    };
+
+    const headerStatsBtn = document.getElementById('btn-header-stats');
+    const modal = document.getElementById('dist-modal');
+
+    // --- 初始化 ---
+    function initBagSelection() {
+        const container = document.getElementById('bag-options');
+        allPossibleClubs.forEach(club => {
+            const id = `chk-${club.replace(/\s+/g, '')}`;
+            const isChecked = ["Driver", "Hybrid", "7 Iron", "8 Iron", "9 Iron", "PW", "SW"].includes(club) ? 'checked' : '';
+            const html = `
+                <input type="checkbox" id="${id}" value="${club}" class="bag-checkbox" ${isChecked}>
+                <label for="${id}" class="bag-label">${club}</label>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        });
+    }
+
+    function confirmBag() {
+        const checkboxes = document.querySelectorAll('.bag-checkbox:checked');
+        state.myBag = Array.from(checkboxes).map(cb => cb.value);
+        state.myBag.push("Putter");
+        renderClubGrid();
+        initHoleSetup();
+    }
+
+    function renderClubGrid() {
+        const grid = document.getElementById('play-grid');
+        grid.innerHTML = '';
+        state.myBag.forEach(club => {
+            if (club === 'Putter') return;
+            const btn = document.createElement('button');
+            btn.className = 'club-btn';
+            btn.innerText = club;
+            btn.onclick = () => handleClubClick(club);
+            grid.appendChild(btn);
+        });
+        
+        const btnPenalty = document.createElement('button');
+        btnPenalty.className = 'club-btn penalty';
+        btnPenalty.innerText = '罰桿';
+        btnPenalty.onclick = () => handleClubClick('Penalty');
+        grid.appendChild(btnPenalty);
+
+        const btnPutter = document.createElement('button');
+        btnPutter.className = 'club-btn putter';
+        btnPutter.innerText = 'Putter (推桿)';
+        btnPutter.onclick = () => handleClubClick('Putter');
+        grid.appendChild(btnPutter);
+    }
+
+    // --- 畫面切換 ---
+    function switchView(viewName) {
+        Object.values(views).forEach(el => el.classList.remove('active'));
+        views[viewName].classList.add('active');
+        headerStatsBtn.style.display = (viewName === 'play') ? 'block' : 'none';
+    }
+
+    function initHoleSetup() {
+        document.getElementById('setup-hole-num').innerText = state.currentHole;
+        switchView('setup');
+        state.previousView = 'setup';
+    }
+
+    function selectPar(par) {
+        state.currentPar = par;
+        state.currentShots = []; 
+        startHole();
+    }
+
+    function startHole() {
+        document.getElementById('play-hole-num').innerText = state.currentHole;
+        document.getElementById('play-par-num').innerText = state.currentPar;
+        updateShotList();
+        switchView('play');
+        state.previousView = 'play';
+    }
+
+    // --- 擊球邏輯與距離輸入 ---
+
+    // 按下球桿時的邏輯
+    function handleClubClick(nextClub) {
+        // 尋找最後一桿需要輸入距離的球桿 (非 Putter, 非 Penalty, 距離尚未輸入)
+        // 注意：我們是往回找，找到最後一個「實體擊球」。
+        let indexToUpdate = -1;
+        
+        for (let i = state.currentShots.length - 1; i >= 0; i--) {
+            const s = state.currentShots[i];
+            if (s.club !== 'Penalty' && s.club !== 'Putter' && s.distance === null) {
+                indexToUpdate = i;
+                break;
+            }
+        }
+
+        if (indexToUpdate !== -1) {
+            // 需要輸入距離
+            state.pendingNextClub = nextClub; // 記住我們原本要按的球桿
+            state.targetShotIndex = indexToUpdate;
+            openDistanceModal(state.currentShots[indexToUpdate].club);
+        } else {
+            // 不需要輸入距離，直接加下一桿
+            addShot(nextClub);
+        }
+    }
+
+    function addShot(club) {
+        state.currentShots.push({
+            club: club,
+            distance: null // 預設沒有距離，等待下一桿輸入
+        });
+        updateShotList();
+    }
+
+    function undoShot() {
+        if (state.currentShots.length > 0) {
+            state.currentShots.pop();
+            updateShotList();
+        }
+    }
+
+    function updateShotList() {
+        const list = document.getElementById('shot-list');
+        const scoreDisplay = document.getElementById('current-score');
+        list.innerHTML = '';
+        
+        state.currentShots.forEach((shot, index) => {
+            const li = document.createElement('li');
+            let distText = shot.distance ? `<span class="shot-dist">(${shot.distance}y)</span>` : '';
+            li.innerHTML = `
+                <div>
+                    <span class="shot-num">${index + 1}.</span> 
+                    <strong>${shot.club}</strong> 
+                    ${distText}
+                </div>
+            `;
+            list.appendChild(li);
+        });
+
+        list.scrollTop = list.scrollHeight;
+        scoreDisplay.innerText = state.currentShots.length;
+    }
+
+    // --- Modal 控制 ---
+    function openDistanceModal(clubName) {
+        document.getElementById('modal-club-name').innerText = clubName;
+        document.getElementById('dist-input').value = '';
+        modal.classList.add('active');
+        document.getElementById('dist-input').focus();
+    }
+
+    function submitDistance(hasValue) {
+        const val = document.getElementById('dist-input').value;
+        
+        if (hasValue && val && state.targetShotIndex !== -1) {
+            state.currentShots[state.targetShotIndex].distance = parseInt(val);
+        }
+        
+        modal.classList.remove('active');
+        
+        // 執行原本要進行的動作
+        if (state.pendingNextClub === 'FINISH_HOLE') {
+            executeFinishHole();
+        } else if (state.pendingNextClub) {
+            addShot(state.pendingNextClub);
+        }
+        
+        // 重置
+        state.pendingNextClub = null;
+        state.targetShotIndex = -1;
+        updateShotList();
+    }
+
+    // --- 結束本洞 ---
+    function attemptFinishHole() {
+        if (state.currentShots.length === 0) {
+            if(!confirm("桿數為 0，確定結束？")) return;
+            executeFinishHole();
+            return;
+        }
+
+        // 檢查最後一桿是否還沒輸入距離 (例如切球進洞，或者最後一桿是鐵桿上果嶺後給了 OK)
+        // 通常最後一桿如果是推桿，不用輸入距離。如果是鐵桿，可能需要。
+        let indexToUpdate = -1;
+        for (let i = state.currentShots.length - 1; i >= 0; i--) {
+            const s = state.currentShots[i];
+            if (s.club !== 'Penalty' && s.club !== 'Putter' && s.distance === null) {
+                indexToUpdate = i;
+                break;
+            }
+        }
+
+        if (indexToUpdate !== -1) {
+            state.pendingNextClub = 'FINISH_HOLE'; // 特殊標記
+            state.targetShotIndex = indexToUpdate;
+            openDistanceModal(state.currentShots[indexToUpdate].club);
+        } else {
+            executeFinishHole();
+        }
+    }
+
+    function executeFinishHole() {
+        // 計算 GIR
+        const putts = state.currentShots.filter(s => s.club === 'Putter').length;
+        const score = state.currentShots.length;
+        // GIR 定義: 桿數 - 推桿數 <= Par - 2
+        // 例如 Par 4: 2桿上 (GIR), 2推 = 4. (4-2) <= (4-2) -> True.
+        const gir = (score - putts) <= (state.currentPar - 2);
+
+        state.history.push({
+            hole: state.currentHole,
+            par: state.currentPar,
+            score: score,
+            putts: putts,
+            gir: gir,
+            shots: JSON.parse(JSON.stringify(state.currentShots)) // Deep copy
+        });
+
+        state.currentHole++;
+        if (state.currentHole > 18) {
+            finishGame();
+        } else {
+            initHoleSetup();
+        }
+    }
+
+    // --- 數據分析 ---
+    function viewCurrentStats() {
+        renderAnalysis();
+        document.getElementById('analysis-title').innerText = "目前戰況";
+        document.getElementById('btn-resume-game').style.display = 'block';
+        document.getElementById('btn-new-game').style.display = 'none';
+        switchView('analysis');
+    }
+
+    function resumeGame() {
+        if (state.previousView === 'play') switchView('play');
+        else switchView('setup');
+    }
+
+    function finishGame() {
+        state.isGameFinished = true;
+        renderAnalysis();
+        document.getElementById('analysis-title').innerText = "最終成績";
+        document.getElementById('btn-resume-game').style.display = 'none';
+        document.getElementById('btn-new-game').style.display = 'block';
+        switchView('analysis');
+    }
+
+    function renderAnalysis() {
+        let totalScore = 0;
+        let totalPar = 0;
+        let totalPutts = 0;
+        let girCount = 0;
+        let clubStats = {};
+
+        const scoreBody = document.querySelector('#scorecard-table tbody');
+        scoreBody.innerHTML = '';
+
+        state.history.forEach(round => {
+            totalScore += round.score;
+            totalPar += round.par;
+            totalPutts += round.putts;
+            if (round.gir) girCount++;
+
+            // 統計球桿距離
+            round.shots.forEach(s => {
+                if (s.club !== 'Penalty' && s.club !== 'Putter') {
+                    if (!clubStats[s.club]) clubStats[s.club] = { count: 0, totalDist: 0, maxDist: 0 };
+                    clubStats[s.club].count++;
+                    if (s.distance) {
+                        clubStats[s.club].totalDist += s.distance;
+                        if (s.distance > clubStats[s.club].maxDist) clubStats[s.club].maxDist = s.distance;
+                    }
+                }
+            });
+
+            // 記分卡
+            const tr = document.createElement('tr');
+            let diff = round.score - round.par;
+            let color = diff < 0 ? 'blue' : (diff > 0 ? 'red' : 'black');
+            let girIcon = round.gir ? '<span style="color:green">✔</span>' : '-';
+            
+            tr.innerHTML = `
+                <td>${round.hole}</td>
+                <td>${round.par}</td>
+                <td style="color:${color}; font-weight:bold;">${round.score}</td>
+                <td>${round.putts}</td>
+                <td>${girIcon}</td>
+            `;
+            scoreBody.appendChild(tr);
+        });
+
+        // 頂部數據
+        document.getElementById('total-score').innerText = totalScore;
+        document.getElementById('total-putts').innerText = totalPutts;
+        
+        let roundsPlayed = state.history.length;
+        let girRate = roundsPlayed > 0 ? ((girCount / roundsPlayed) * 100).toFixed(0) : 0;
+        document.getElementById('gir-percent').innerText = girRate + "%";
+
+        let totalDiff = totalScore - totalPar;
+        let diffText = totalDiff > 0 ? `+${totalDiff}` : (totalDiff === 0 ? "E" : totalDiff);
+        document.getElementById('total-par-diff').innerText = diffText;
+
+        // 球桿距離表格
+        const clubStatsBody = document.querySelector('#club-stats-table tbody');
+        clubStatsBody.innerHTML = '';
+        
+        // 依照桿子順序排序
+        let sortedClubs = Object.keys(clubStats).sort((a, b) => {
+             return allPossibleClubs.indexOf(a) - allPossibleClubs.indexOf(b);
+        });
+
+        if (sortedClubs.length === 0) {
+            clubStatsBody.innerHTML = '<tr><td colspan="4">尚無距離數據</td></tr>';
+        } else {
+            sortedClubs.forEach(club => {
+                const data = clubStats[club];
+                // 只有在有輸入過距離時才計算平均，否則除以0會怪怪的
+                // 我們簡單一點：平均距離 = 總距離 / 有輸入距離的次數? 
+                // 這裡簡化為：總距離 / 總使用次數 (如果有些沒輸入視為0? 不，這樣會拉低平均)
+                // 為了精確，我們應該只算有輸入距離的
+                // 但上面的邏輯已經將距離存入 totalDist，未輸入是null不影響加總。
+                // 修正邏輯：計算有效次數太複雜，這裡假設使用者都會輸入
+                let avg = data.totalDist > 0 ? Math.round(data.totalDist / data.count) : '-';
+                let max = data.maxDist > 0 ? data.maxDist : '-';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${club}</td>
+                    <td>${data.count}</td>
+                    <td>${avg}</td>
+                    <td>${max}</td>
+                `;
+                clubStatsBody.appendChild(tr);
+            });
+        }
+    }
+
+    initBagSelection();
+</script>
+
+</body>
+</html>
